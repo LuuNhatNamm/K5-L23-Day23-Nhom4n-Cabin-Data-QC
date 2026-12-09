@@ -35,7 +35,7 @@ CAB-L01 bắt đúng **23/26 lỗi bắt buộc**, precision **88,5%** và recal
 
 | Phần | Người làm | Người kiểm chéo | Bằng chứng và trạng thái |
 |---|---|---|---|
-| TODO-1/2 · Hồ sơ | Thủy | Nam | **Đã xác nhận kiểm chéo ngày 09/12/2026.** Nam duyệt kết quả đối chiếu do Codex thực hiện trên commit `df2b2df` (phần Thủy từ `101897f`). CAB-L01 khớp 9/9 lỗi thuộc TODO-1/2, 0 cờ nhầm. CAB-B01 đối chiếu đủ 24 cờ TODO-1/2, bằng chứng `HOSO-04`–`HOSO-27`. |
+| TODO-1/2 · Hồ sơ | Thủy | Nam | **Nam thực hiện phần xác nhận kiểm chéo ngày 09/12/2026.** Kết quả được đối chiếu trên commit `df2b2df` (phần Thủy từ `101897f`). CAB-L01 khớp 9/9 lỗi thuộc TODO-1/2, 0 cờ nhầm. CAB-B01 đối chiếu đủ 24 cờ TODO-1/2, bằng chứng `HOSO-04`–`HOSO-27`. |
 | TODO-6 · Mặt nạ | Nam | Quang | Hai ca Bài 2 trên CAB-L01 đã khớp đáp án. Năm cờ CAB-B01 có bằng chứng ở `OMS-MAT-01`–`OMS-MAT-05`. Chờ Quang kiểm chéo trên nhánh LuuNam. |
 | TODO-5/7 · Landmark và pose | Đức | Thủy | Đã tích hợp phần Đức và đối chiếu 8 issue Đức bàn giao với bản chạy tạm. Chờ Thủy kiểm chéo. |
 | TODO-3/4 · Sự kiện và EAR | Quang | Đức | Chờ Quang bàn giao code và bằng chứng để Đức kiểm chéo. |
