@@ -181,7 +181,28 @@ def todo5_bai3_cau_truc(L):
       longmaytrai (0–4) nhỏ hơn longmayphai (5–9).
     Gộp các frame liền nhau bằng gop_frame() để báo theo đoạn.
     """
-    pass
+    rules = defaultdict(lambda: defaultdict(list))      # (quy_tac, chi_tiet) -> clip -> [frame]
+    ds_skel = {k: set(v) for k, v in SKELETON.items()}
+    def xs(rows, ids):
+        return [float(r["x"]) for r in rows if int(r["point_id"]) in ids and r["x"] != ""]
+    for (clip, fr), rows in sorted(L["diem"].items()):
+        dem = Counter(int(r["point_id"]) for r in rows)
+        if any(n > 1 for n in dem.values()):
+            rules[("trung_point_id", "point_id lặp")][clip].append(fr)
+        co = set(dem)
+        for ten, ids in ds_skel.items():
+            if not (co & ids):
+                rules[("thieu_skeleton", "thiếu hẳn " + ten)][clip].append(fr)
+        if any(r["occluded"] == "1" and r["outside"] == "1" for r in rows):
+            rules[("occ_va_out", "occluded=1 và outside=1")][clip].append(fr)
+        for tr, ph, mota in (("mattrai", "matphai", "mắt"), ("longmaytrai", "longmayphai", "lông mày")):
+            a, b = xs(rows, ds_skel[tr]), xs(rows, ds_skel[ph])
+            if a and b and statistics.mean(a) >= statistics.mean(b):
+                rules[("dao_trai_phai", f"{mota} trái/phải bị đảo theo ảnh")][clip].append(fr)
+    for (quy_tac, ct), theo_clip in rules.items():
+        for clip, frames in theo_clip.items():
+            for s, t in gop_frame(frames):
+                flag("dms", clip, f"{s}-{t}", quy_tac, "cao", "Bài 3", ct)
 
 def todo6_bai2_mat_na(L):
     """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
@@ -199,7 +220,32 @@ def todo7_bai4_pose(L):
     - dưới 6 điểm Visible mà scope khác UNCERTAIN_SCOPE (khi còn mốc đầu 1–5);
     - L/R theo ảnh: x(7) < x(6) và x(13) < x(12). KHÔNG kiểm cổ tay: khoanh tay là hợp lệ.
     """
-    pass
+    ten = L["ten_lop"]
+    for img, anns in L["anh"].items():
+        for p in anns:
+            if ten[p["category_id"]] != "person":
+                continue
+            pid = p["id"]
+            pts = L["pose"].get(pid)
+            if not pts:
+                flag("oms", img, f"ann={pid}", "thieu_pose", "cao", "Bài 4", "person không có skeleton")
+                continue
+            if any(r["occluded"] == "1" and r.get("outside", "0") == "1" for r in pts.values()):
+                flag("oms", img, f"ann={pid}", "pose_occ_out", "cao", "Bài 4", "điểm vừa occluded vừa outside")
+            def thay(r):
+                return r["x"] != "" and r["occluded"] != "1" and r.get("outside", "0") != "1"
+            n_thay = sum(thay(r) for r in pts.values())
+            scope = next(iter(pts.values())).get("scope", "").strip()
+            con_dau = any(k in pts and pts[k]["x"] != "" for k in MOC_DAU)
+            if n_thay < NGUONG_POSE_VISIBLE and con_dau and scope != "UNCERTAIN_SCOPE":
+                flag("oms", img, f"ann={pid}", "pose_thieu_scope", "cao", "Bài 4", f"{n_thay} điểm Visible, scope={scope!r}")
+            def x(k):
+                r = pts.get(k)
+                return float(r["x"]) if r and r["x"] != "" and r.get("outside", "0") != "1" else None
+            for (l, r_, ten_) in ((7, 6, "vai"), (13, 12, "hông")):
+                xl, xr = x(l), x(r_)
+                if xl is not None and xr is not None and not xl < xr:
+                    flag("oms", img, f"ann={pid}", "pose_dao_lr", "cao", "Bài 4", f"{ten_}: x({l})={xl:.0f} không nhỏ hơn x({r_})={xr:.0f}")
 
 # =====================================================================
 # TUỲ CHỌN (+)
