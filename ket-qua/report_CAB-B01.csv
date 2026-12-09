@@ -31,6 +31,14 @@ hoso,P002,split,ro_ri_nguoi,cao,Ô 3,Cùng người xuất hiện trong cả tra
 hoso,ma_tran,khau_trang|dem_ir,o_thieu,tb,Ô 1,"7 clip thật, mục tiêu 10"
 hoso,ma_tran,khau_trang|nang_gat,o_thieu,tb,Ô 1,"0 clip thật, mục tiêu 10"
 hoso,ma_tran,khau_trang|ham,o_thieu,tb,Ô 1,"8 clip thật, mục tiêu 10"
+dms,cab_1001,226-348,su_kien_vs_frame,cao,DMS,"dòng 3: yawn khớp 3/63 frame; nhãn mouth=yawn liên tục 63 frame, chưa có sự kiện phủ đủ"
+dms,cab_1003,230-277,frame_thieu_su_kien,cao,DMS,"nhãn eye=closed liên tục 48 frame, chưa có sự kiện phủ đủ"
+dms,cab_1004,300-304,gia_tri_khong_hop_le,cao,DMS,gaze='' ngoài tập giá trị
+dms,cab_1004,70-109,su_kien_vs_frame,cao,DMS,dòng 6: eyes_closed có frame eye=open
+dms,cab_1007,156-185,chong_lan,cao,DMS,dòng 9 và 10: hai sự kiện eyes_closed chồng nhau
+dms,cab_1007,156-194,su_kien_vs_frame,cao,DMS,dòng 10: eyes_closed có frame eye=open
+dms,cab_1003,154-171,ear_vs_nhan,cao,DMS × Bài 3,mattrai: EAR dưới 45% mức mở của clip
+dms,cab_1004,92-109,ear_vs_nhan,cao,DMS × Bài 3,mattrai: EAR dưới 45% mức mở của clip; matphai: EAR dưới 45% mức mở của clip
 dms,cab_1002,30-60,dao_trai_phai,cao,Bài 3,mắt trái/phải bị đảo theo ảnh
 dms,cab_1002,30-60,dao_trai_phai,cao,Bài 3,lông mày trái/phải bị đảo theo ảnh
 dms,cab_1005,200-209,trung_point_id,cao,Bài 3,point_id lặp
