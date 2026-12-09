@@ -15,13 +15,17 @@ Cột report: phan, doi_tuong, vi_tri, quy_tac, muc, bai, chi_tiet
   muc       : cao | tb | thap
 
 Đã có sẵn (lấy từ script trong video Day 21, 22, 23):
-  hoso_danh_tinh_co_ban, hoso_thieu_phieu_co_ban, dms_bang_su_kien, oms_bai1_co_ban
+  hoso_danh_tinh_co_ban, dms_bang_su_kien, oms_bai1_co_ban
 Phần TODO-1 … TODO-7 là phần bắt buộc của Lab. Phần TUỲ CHỌN (+) có điểm cộng.
 Được nhờ trợ lý AI viết code, nhưng: quy tắc lấy từ guideline, không để AI đoán;
 chạy thử trên dòng sai cố ý và dòng đúng trước khi tin; không dán ảnh mặt vào AI.
 """
 import argparse, csv, json, math, os, re, statistics
 from collections import Counter, defaultdict
+from itertools import combinations
+
+import numpy as np
+from PIL import Image, ImageDraw
 
 from cabin_chuan import (GIA_TRI, SU_KIEN, SO_FRAME_TOI_THIEU, SKELETON, EAR_DIEM, GHE,
                          THUOC_TINH_PERSON, CAP_POSE, MOC_DAU, NGUONG_POSE_VISIBLE,
@@ -91,12 +95,6 @@ def hoso_danh_tinh_co_ban(L):
         if bt.search(r["file"] + " " + r["ghi_chu"]):
             flag("hoso", r["file"], "file+ghi_chu", "danh_tinh", "cao", "Ô 2", "DANH TINH")
 
-def hoso_thieu_phieu_co_ban(L):
-    """Video: ai chưa có mã phiếu thì in THIEU PHIEU. (Bản này còn ngây thơ — xem TODO-1.)"""
-    for r in L["manifest"]:
-        if not r["consent_id"]:
-            flag("hoso", r["file"], "consent_id", "thieu_phieu", "cao", "Ô 2", "THIEU PHIEU")
-
 def dms_bang_su_kien(L):
     """Video Day 21 · chặng 5: check_events.py (đã sửa: nhắm mắt <= 15 frame là quá ngắn)."""
     for clip, evs in L["events"].items():
@@ -140,7 +138,35 @@ def todo1_hoso_phieu(L):
       nguoi_tick = nguoi_tham_gia (tự nguyện), trang_thai khác da_rut.
     Gợi ý: báo theo từng file của manifest, doi_tuong = tên file.
     """
-    pass
+    muc_bat_buoc = ("muc_dich", "du_lieu", "thoi_han", "rut_lai", "lien_he", "don_vi")
+    for dong in L["manifest"]:
+        if dong["source"] != "real":
+            continue
+
+        ma_phieu = dong["consent_id"].strip()
+        phieu = L["phieu"].get(ma_phieu)
+        if not ma_phieu:
+            quy_tac, chi_tiet = "thieu_phieu", "Dữ liệu thật thiếu mã phiếu"
+        elif phieu is None:
+            quy_tac, chi_tiet = "phieu_khong_ton_tai", f"Không tìm thấy phiếu {ma_phieu}"
+        elif phieu["person_id"] != dong["person_id"]:
+            quy_tac = "phieu_sai_nguoi"
+            chi_tiet = f"Phiếu {ma_phieu} thuộc {phieu['person_id']}, file thuộc {dong['person_id']}"
+        else:
+            ly_do = []
+            thieu_muc = [muc for muc in muc_bat_buoc if phieu[muc] != "1"]
+            if thieu_muc:
+                ly_do.append("thiếu tick " + ", ".join(thieu_muc))
+            if phieu["nguoi_tick"] != "nguoi_tham_gia":
+                ly_do.append("người tick không phải người tham gia")
+            if phieu["trang_thai"] == "da_rut":
+                ly_do.append("đã rút đồng ý")
+            if not ly_do:
+                continue
+            quy_tac = "phieu_khong_hop_le"
+            chi_tiet = f"Phiếu {ma_phieu}: " + "; ".join(ly_do)
+
+        flag("hoso", dong["file"], "consent_id", quy_tac, "cao", "Ô 2", chi_tiet)
 
 def todo2_hoso_chia_tap_ma_tran(L):
     """TODO-2 (Ô 1, Ô 3).
@@ -149,7 +175,36 @@ def todo2_hoso_chia_tap_ma_tran(L):
     b) Ma trận phủ: đếm clip THẬT theo (phu_kien của người, light). Phụ kiện lấy từ nguoi_tham_gia.csv
        qua person_id. Ô nào < muc_tieu.json["muc_tieu_moi_o"] -> flag("hoso", "ma_tran", "kinh|ham", "o_thieu", ...).
     """
-    pass
+    tap_theo_nguoi = defaultdict(set)
+    so_clip_theo_o = Counter()
+    for dong in L["manifest"]:
+        ten_file = dong["file"]
+        tap = L["chia_tap"].get(ten_file)
+        if dong["source"] in {"synth", "synthetic"} and tap == "test":
+            flag("hoso", ten_file, "split", "synth_trong_test", "cao", "Ô 3",
+                 "Dữ liệu synthetic nằm trong tập test")
+
+        ma_nguoi = dong["person_id"]
+        if ma_nguoi and tap in {"train", "test"}:
+            tap_theo_nguoi[ma_nguoi].add(tap)
+
+        nguoi = L["nguoi"].get(ma_nguoi)
+        if dong["source"] == "real" and nguoi is not None:
+            so_clip_theo_o[nguoi["phu_kien"], dong["light"]] += 1
+
+    for ma_nguoi, cac_tap in tap_theo_nguoi.items():
+        if cac_tap == {"train", "test"}:
+            flag("hoso", ma_nguoi, "split", "ro_ri_nguoi", "cao", "Ô 3",
+                 "Cùng người xuất hiện trong cả train và test")
+
+    muc_tieu = L["muc_tieu"]
+    toi_thieu = muc_tieu["muc_tieu_moi_o"]
+    for phu_kien in muc_tieu["hang"]:
+        for light in muc_tieu["cot"]:
+            so_clip = so_clip_theo_o[phu_kien, light]
+            if so_clip < toi_thieu:
+                flag("hoso", "ma_tran", f"{phu_kien}|{light}", "o_thieu", "tb", "Ô 1",
+                     f"{so_clip} clip thật, mục tiêu {toi_thieu}")
 
 def todo3_dms_su_kien_vs_frame(L):
     """TODO-3 (DMS). Đối chiếu hai chiều giữa events.csv và nhãn từng frame:
@@ -181,16 +236,97 @@ def todo5_bai3_cau_truc(L):
       longmaytrai (0–4) nhỏ hơn longmayphai (5–9).
     Gộp các frame liền nhau bằng gop_frame() để báo theo đoạn.
     """
-    pass
+    rules = defaultdict(lambda: defaultdict(list))      # (quy_tac, chi_tiet) -> clip -> [frame]
+    ds_skel = {k: set(v) for k, v in SKELETON.items()}
+    def xs(rows, ids):
+        return [float(r["x"]) for r in rows if int(r["point_id"]) in ids and r["x"] != ""]
+    for (clip, fr), rows in sorted(L["diem"].items()):
+        dem = Counter(int(r["point_id"]) for r in rows)
+        if any(n > 1 for n in dem.values()):
+            rules[("trung_point_id", "point_id lặp")][clip].append(fr)
+        co = set(dem)
+        for ten, ids in ds_skel.items():
+            if not (co & ids):
+                rules[("thieu_skeleton", "thiếu hẳn " + ten)][clip].append(fr)
+        if any(r["occluded"] == "1" and r["outside"] == "1" for r in rows):
+            rules[("occ_va_out", "occluded=1 và outside=1")][clip].append(fr)
+        for tr, ph, mota in (("mattrai", "matphai", "mắt"), ("longmaytrai", "longmayphai", "lông mày")):
+            a, b = xs(rows, ds_skel[tr]), xs(rows, ds_skel[ph])
+            if a and b and statistics.mean(a) >= statistics.mean(b):
+                rules[("dao_trai_phai", f"{mota} trái/phải bị đảo theo ảnh")][clip].append(fr)
+    for (quy_tac, ct), theo_clip in rules.items():
+        for clip, frames in theo_clip.items():
+            for s, t in gop_frame(frames):
+                flag("dms", clip, f"{s}-{t}", quy_tac, "cao", "Bài 3", ct)
+
+def ve_mat_na(phan_doan, kich_thuoc):
+    """Gộp các polygon COCO của một nhãn thành mặt nạ nhị phân."""
+    hinh = Image.new("1", kich_thuoc)
+    ve = ImageDraw.Draw(hinh)
+    for polygon in phan_doan:
+        if len(polygon) >= 6 and len(polygon) % 2 == 0:
+            ve.polygon(list(zip(polygon[::2], polygon[1::2])), fill=1)
+    return np.asarray(hinh, dtype=bool)
+
+
+def co_tay_nhin_thay(pose, kich_thuoc):
+    rong, cao = kich_thuoc
+    vi_tri = {}
+    for so_diem in (10, 11):
+        diem = pose.get(so_diem)
+        if not diem or diem["occluded"] != "0" or diem["outside"] != "0":
+            continue
+        if diem["x"] == "" or diem["y"] == "":
+            continue
+
+        x, y = float(diem["x"]), float(diem["y"])
+        if 0 <= x < rong and 0 <= y < cao:
+            vi_tri[so_diem] = (int(x), int(y))
+    return vi_tri
+
 
 def todo6_bai2_mat_na(L):
-    """TODO-6 (Bài 2, mặt nạ dây an toàn; category 'seatbelt', attributes part/seat).
-    - person belt=fastened mà ghế đó không có mặt nạ part=diagonal;
-    - cổ tay (pose 10, 11) Visible nằm trong mặt nạ dây chéo -> mặt nạ phủ tay (chỉ tô pixel nhìn thấy);
-    - hai mặt nạ trùng nhau > 30% diện tích mặt nạ nhỏ hơn.
-    Gợi ý: vẽ polygon ra ảnh nhị phân bằng PIL.ImageDraw.polygon rồi so pixel (numpy).
-    """
-    pass
+    """Kiểm dây chéo thiếu, mặt nạ phủ cổ tay Visible và mặt nạ trùng."""
+    for anh in L["coco"]["images"]:
+        ma_anh = anh["id"]
+        kich_thuoc = (anh["width"], anh["height"])
+        nguoi, mat_na = [], []
+        for nhan in L["anh"].get(ma_anh, ()):
+            lop = L["ten_lop"][nhan["category_id"]]
+            thuoc_tinh = nhan.get("attributes", {})
+            if lop == "person":
+                co_tay = co_tay_nhin_thay(L["pose"].get(nhan["id"], {}), kich_thuoc)
+                nguoi.append((nhan["id"], thuoc_tinh, co_tay))
+            elif lop == "seatbelt":
+                pixel = ve_mat_na(nhan.get("segmentation") or [], kich_thuoc)
+                dien_tich = np.count_nonzero(pixel)
+                if dien_tich:
+                    mat_na.append((nhan["id"], thuoc_tinh, pixel, dien_tich))
+
+        ghe_co_day_cheo = {at.get("seat") for _, at, _, _ in mat_na if at.get("part") == "diagonal"}
+        for ma_nguoi, at, _ in nguoi:
+            ghe = at.get("seat")
+            if at.get("belt") == "fastened" and ghe and ghe not in ghe_co_day_cheo:
+                flag("oms", ma_anh, f"ann={ma_nguoi}", "thieu_mat_na", "cao", "Bài 2",
+                     f"Ghế {ghe} có belt=fastened nhưng thiếu mặt nạ dây chéo")
+
+        for ma_mat_na, at, pixel, _ in mat_na:
+            if at.get("part") != "diagonal":
+                continue
+            for ma_nguoi, _, co_tay in nguoi:
+                diem_bi_phu = [str(diem) for diem, (x, y) in co_tay.items() if pixel[y, x]]
+                if diem_bi_phu:
+                    flag("oms", ma_anh, f"ann={ma_mat_na};{ma_nguoi}", "mat_na_phu_tay", "cao", "Bài 2",
+                         f"Dây chéo {at.get('seat')} phủ cổ tay Visible " + ", ".join(diem_bi_phu))
+
+        for (ma_a, _, a, dt_a), (ma_b, _, b, dt_b) in combinations(mat_na, 2):
+            trung = np.count_nonzero(a & b)
+            dien_tich_nho = min(dt_a, dt_b)
+            if trung * 10 > dien_tich_nho * 3:
+                ty_le = trung / dien_tich_nho
+                flag("oms", ma_anh, f"ann={ma_a};{ma_b}", "mat_na_trung", "cao", "Bài 2",
+                     f"Chồng {ty_le:.1%} diện tích mặt nạ nhỏ hơn")
+
 
 def todo7_bai4_pose(L):
     """TODO-7 (Bài 4, pose 17 điểm, L = trái ảnh = số lẻ).
@@ -199,7 +335,32 @@ def todo7_bai4_pose(L):
     - dưới 6 điểm Visible mà scope khác UNCERTAIN_SCOPE (khi còn mốc đầu 1–5);
     - L/R theo ảnh: x(7) < x(6) và x(13) < x(12). KHÔNG kiểm cổ tay: khoanh tay là hợp lệ.
     """
-    pass
+    ten = L["ten_lop"]
+    for img, anns in L["anh"].items():
+        for p in anns:
+            if ten[p["category_id"]] != "person":
+                continue
+            pid = p["id"]
+            pts = L["pose"].get(pid)
+            if not pts:
+                flag("oms", img, f"ann={pid}", "thieu_pose", "cao", "Bài 4", "person không có skeleton")
+                continue
+            if any(r["occluded"] == "1" and r.get("outside", "0") == "1" for r in pts.values()):
+                flag("oms", img, f"ann={pid}", "pose_occ_out", "cao", "Bài 4", "điểm vừa occluded vừa outside")
+            def thay(r):
+                return r["x"] != "" and r["occluded"] != "1" and r.get("outside", "0") != "1"
+            n_thay = sum(thay(r) for r in pts.values())
+            scope = next(iter(pts.values())).get("scope", "").strip()
+            con_dau = any(k in pts and pts[k]["x"] != "" for k in MOC_DAU)
+            if n_thay < NGUONG_POSE_VISIBLE and con_dau and scope != "UNCERTAIN_SCOPE":
+                flag("oms", img, f"ann={pid}", "pose_thieu_scope", "cao", "Bài 4", f"{n_thay} điểm Visible, scope={scope!r}")
+            def x(k):
+                r = pts.get(k)
+                return float(r["x"]) if r and r["x"] != "" and r.get("outside", "0") != "1" else None
+            for (l, r_, ten_) in ((7, 6, "vai"), (13, 12, "hông")):
+                xl, xr = x(l), x(r_)
+                if xl is not None and xr is not None and not xl < xr:
+                    flag("oms", img, f"ann={pid}", "pose_dao_lr", "cao", "Bài 4", f"{ten_}: x({l})={xl:.0f} không nhỏ hơn x({r_})={xr:.0f}")
 
 # =====================================================================
 # TUỲ CHỌN (+)
@@ -231,7 +392,7 @@ def main():
     ap.add_argument("lo"); ap.add_argument("--out", default="report.csv")
     a = ap.parse_args()
     L = nap_lo(a.lo)
-    for fn in (hoso_danh_tinh_co_ban, hoso_thieu_phieu_co_ban, dms_bang_su_kien, oms_bai1_co_ban,
+    for fn in (hoso_danh_tinh_co_ban, dms_bang_su_kien, oms_bai1_co_ban,
                todo1_hoso_phieu, todo2_hoso_chia_tap_ma_tran, todo3_dms_su_kien_vs_frame, todo4_dms_ear,
                todo5_bai3_cau_truc, todo6_bai2_mat_na, todo7_bai4_pose,
                tuychon_danh_tinh_nang_cao, tuychon_dms_mar_kich_ban, tuychon_oms_nang_cao, tuychon_bai3_vi_tri):

@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Hướng dẫn phân công và bàn giao bài lab Day 23 Cabin Data QC cho nhóm Nam, Quang, Đức và Thủy.">
+  <title>Day 23 · Hướng dẫn nhóm Cabin Data QC</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f4f3ee;
+      --surface: #fffefb;
+      --ink: #172b2d;
+      --muted: #48605f;
+      --line: #d7e0da;
+      --accent: #136450;
+      --green: #dbf1e7;
+      --dark: #133b36;
+      --radius: 1.25rem;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      line-height: 1.55;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    h1, h2, h3, p, ul, ol, dl, pre { margin-block: 0; }
+    h1, h2, h3 { line-height: 1.14; }
+    h1 { max-inline-size: 16ch; font-size: clamp(2.35rem, 1.5rem + 4.3vw, 4.85rem); letter-spacing: -.055em; }
+    h2 { font-size: clamp(1.65rem, 1.35rem + 1.35vw, 2.4rem); letter-spacing: -.035em; }
+    h3 { font-size: 1.2rem; letter-spacing: -.02em; }
+    ul, ol { padding-inline-start: 1.35rem; }
+    li + li { margin-block-start: .4rem; }
+    a { color: var(--accent); text-underline-offset: .2em; }
+    a:hover { text-decoration-thickness: .12em; }
+    :focus-visible { outline: .18rem solid #a94916; outline-offset: .22rem; }
+    code { font-family: Consolas, "Courier New", monospace; font-size: .92em; overflow-wrap: anywhere; }
+    .wrap { inline-size: min(70rem, calc(100% - 2.5rem)); margin-inline: auto; }
+    .skip {
+      position: absolute;
+      inset-block-start: .5rem;
+      inset-inline-start: .75rem;
+      z-index: 1;
+      padding: .65rem 1rem;
+      background: var(--surface);
+      transform: translateY(-160%);
+    }
+    .skip:focus { transform: translateY(0); }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: .35rem 1.2rem;
+      padding-block: .7rem;
+    }
+    .brand { font-weight: 750; letter-spacing: .04em; }
+    .nav, .references { display: flex; flex-wrap: wrap; gap: .15rem 1.1rem; }
+    .nav a, .references a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 2.75rem;
+      font-weight: 650;
+    }
+    .hero {
+      background: radial-gradient(ellipse at top right, #286251, transparent 66%), var(--dark);
+      color: white;
+      border-radius: 1.65rem;
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      align-items: end;
+      gap: 2rem;
+      padding: clamp(1.35rem, 1rem + 3.3vw, 3.6rem);
+    }
+    .hero p { max-inline-size: 45ch; margin-block-start: 1rem; color: #e1f0e9; }
+    .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+    .metrics div { background: #183f38; border: 1px solid #578075; border-radius: .9rem; padding: .8rem .9rem; }
+    .metrics dt { color: #d3e9df; font-size: .89rem; }
+    .metrics dd { margin: .14rem 0 0; font-size: clamp(1.3rem, 1.1rem + .7vw, 1.8rem); font-weight: 750; }
+    .metrics .wide { grid-column: 1 / -1; }
+    .metrics .wide dd { font-size: 1.05rem; }
+    main > section + section { margin-block-start: clamp(2rem, 1rem + 3vw, 3.8rem); scroll-margin-block-start: 1rem; }
+    .section-lead { margin-block: .55rem 1.15rem; max-inline-size: 72ch; color: var(--muted); }
+    .roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+    .card, .panel, .step {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: clamp(1rem, .75rem + 1.15vw, 1.6rem);
+    }
+    .card { display: flex; flex-direction: column; gap: .8rem; }
+    .card h3 { font-size: 1.5rem; }
+    .card h3 small { display: inline-block; color: var(--muted); font-size: .88rem; font-weight: 650; letter-spacing: 0; }
+    .role { color: var(--accent); font-weight: 700; margin-block-start: .3rem; }
+    .handoff {
+      margin-block-start: auto;
+      padding-block-start: .8rem;
+      border-block-start: 1px solid var(--line);
+      color: var(--muted);
+    }
+    .handoff strong, .review strong { color: var(--ink); }
+    .review { color: var(--muted); font-size: .95rem; }
+    .steps { list-style: none; padding: 0; display: grid; gap: .7rem; counter-reset: phase; }
+    .step { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .85rem; margin: 0; counter-increment: phase; }
+    .step::before {
+      content: counter(phase);
+      display: grid;
+      place-items: center;
+      inline-size: 2rem;
+      block-size: 2rem;
+      color: var(--dark);
+      background: var(--green);
+      font-weight: 750;
+      border-radius: 50%;
+    }
+    .step h3 { margin-block: .18rem .4rem; }
+    .step p + p { margin-block-start: .5rem; }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .9rem; }
+    .panel h3 { margin-block-end: .7rem; }
+    .panel p + p { margin-block-start: .65rem; }
+    .note { padding: .9rem 1.1rem; margin-block-start: .9rem; border-inline-start: .25rem solid var(--accent); background: var(--green); border-radius: .5rem; }
+    pre {
+      margin-block-start: .75rem;
+      background: var(--dark);
+      color: #f4fff8;
+      padding: 1rem 1.1rem;
+      border-radius: .75rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    pre code { font-size: .9rem; }
+    footer { margin-block: 2.5rem 1.75rem; padding-block-start: .6rem; border-block-start: 1px solid var(--line); }
+
+    @media (max-width: 45rem) {
+      .hero, .roles, .columns { grid-template-columns: minmax(0, 1fr); }
+      .hero { gap: 1.25rem; }
+    }
+
+    @media (max-width: 26rem) {
+      .wrap { inline-size: calc(100% - 1.25rem); }
+      .nav { gap: .05rem .75rem; }
+    }
+
+    @media print {
+      body { background: white; font-size: 10pt; }
+      .wrap { inline-size: 100%; }
+      .topbar, .skip { display: none; }
+      .hero, pre, .metrics div { background: white; color: var(--ink); }
+      .hero, pre { border: 1px solid var(--line); }
+      .hero p, .metrics dt { color: var(--muted); }
+      .card, .step, pre { break-inside: avoid; }
+      h2, h3 { break-after: avoid; }
+      main > section + section { margin-block-start: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#noi-dung">Đến nội dung</a>
+  <header class="topbar wrap">
+    <span class="brand">AI20K · DAY 23</span>
+    <nav class="nav" aria-label="Mục lục">
+      <a href="#phan-cong">Phân công</a>
+      <a href="#quy-trinh">Quy trình</a>
+      <a href="#ho-so">Hồ sơ nộp</a>
+      <a href="#lenh">Lệnh chạy</a>
+    </nav>
+  </header>
+
+  <main class="wrap" id="noi-dung" tabindex="-1">
+    <section class="hero" aria-labelledby="tieu-de">
+      <div>
+        <h1 id="tieu-de">Cabin Data QC</h1>
+        <p>Hướng dẫn làm lab cho Nam, Quang, Đức và Thủy. Cả nhóm hoàn thành 7 TODO, chạy kiểm lô CAB-B01, kiểm tay các cờ và chốt quyết định lô.</p>
+      </div>
+      <dl class="metrics" aria-label="Mục tiêu bài lab">
+        <div><dt>Recall lô luyện</dt><dd>≥ 80%</dd></div>
+        <div><dt>Precision lô luyện</dt><dd>≥ 70%</dd></div>
+        <div class="wide"><dt>Kiểm tay trên lô CAB-B01</dt><dd>Ít nhất 20 cờ, gồm mọi cờ OMS mức cao</dd></div>
+      </dl>
+    </section>
+
+    <section id="phan-cong" aria-labelledby="phan-cong-title">
+      <h2 id="phan-cong-title">Ai làm phần nào</h2>
+      <p class="section-lead">Mỗi người bàn giao phần code và kết quả chạy lô luyện. Các ca đã kiểm tay đi kèm bằng chứng để Nam tổng hợp.</p>
+      <div class="roles">
+        <article class="card">
+          <header>
+            <h3>Nam <small>Nhóm trưởng</small></h3>
+            <p class="role">TODO-6 · Mặt nạ dây an toàn và tổng hợp issue</p>
+          </header>
+          <ul>
+            <li>Kiểm người <code>fastened</code> thiếu mặt nạ dây chéo, mặt nạ phủ cổ tay Visible và hai mặt nạ chồng quá 30% diện tích mặt nạ nhỏ hơn.</li>
+            <li>Kiểm tay phần hồ sơ bằng bảng gốc và ghi issue hồ sơ. Mở ca mặt nạ cần xác minh và phối hợp với Đức để soát đủ cờ OMS mức cao.</li>
+            <li>Gom issue của cả nhóm và so từng dòng với report cuối. Kiểm đủ bằng chứng, quyết định, người xử lý và việc cần làm.</li>
+            <li>Chốt fork nhóm, cập nhật <code>TEAM.md</code>, tích hợp code, sinh report cuối và viết Ô 4 cùng quyết định lô.</li>
+          </ul>
+          <p class="handoff"><strong>Bàn giao</strong> PR mặt nạ, <code>ket-qua/issue_list.csv</code> đã gom gồm các issue hồ sơ, ảnh cắt nếu có và báo cáo nhóm.</p>
+          <p class="review"><strong>Người kiểm chéo</strong> Quang.</p>
+        </article>
+
+        <article class="card">
+          <header>
+            <h3>Quang</h3>
+            <p class="role">TODO-3, TODO-4 · Sự kiện DMS và EAR</p>
+          </header>
+          <ul>
+            <li>Đối chiếu <code>events.csv</code> với nhãn frame theo hai chiều. Kiểm thêm sự kiện chồng nhau và nhãn ngoài tập giá trị.</li>
+            <li>Đo EAR riêng từng mắt. Lấy trung vị lúc mắt mở của từng clip và cờ đoạn ít nhất 5 frame khi EAR dưới 45% mức mở.</li>
+            <li>Mở 5 cờ DMS cho checkpoint. Với mỗi ca EAR, xác định cần sửa nhãn mắt, sửa landmark hay giữ nguyên.</li>
+          </ul>
+          <p class="handoff"><strong>Bàn giao</strong> PR DMS, kết quả grader trước và sau, cùng các issue có clip và đoạn frame.</p>
+          <p class="review"><strong>Người kiểm chéo</strong> Đức.</p>
+        </article>
+
+        <article class="card">
+          <header>
+            <h3>Đức</h3>
+            <p class="role">TODO-5, TODO-7 · Landmark và pose</p>
+          </header>
+          <ul>
+            <li>Kiểm landmark 50 điểm để phát hiện trùng Point ID, thiếu skeleton, điểm vừa <code>Occluded</code> vừa <code>Outside</code>, và đảo trái/phải theo ảnh.</li>
+            <li>Kiểm pose 17 điểm để phát hiện thiếu skeleton, lỗi trạng thái điểm và thiếu <code>UNCERTAIN_SCOPE</code> khi cần. Kiểm trái/phải ở vai và hông để giữ đúng các ca khoanh tay.</li>
+            <li>Kiểm tay cờ landmark DMS và cờ pose OMS. Tra schema và quy ước trong <code>src/cabin_chuan.py</code>.</li>
+          </ul>
+          <p class="handoff"><strong>Bàn giao</strong> PR landmark/pose, kết quả grader, cùng các issue có mã ảnh hoặc clip/frame và điểm liên quan.</p>
+          <p class="review"><strong>Người kiểm chéo</strong> Thủy.</p>
+        </article>
+
+        <article class="card">
+          <header>
+            <h3>Thủy</h3>
+            <p class="role">TODO-1, TODO-2 · Hồ sơ cabin</p>
+          </header>
+          <ul>
+            <li>Tiếp quản phần kiểm phiếu đồng ý cho dữ liệu thật, gồm mã phiếu, đúng người, đủ mục, tự nguyện và trạng thái rút đồng ý. Kiểm lại việc thay checker thiếu phiếu cũ.</li>
+            <li>Kiểm ảnh synthetic lọt vào tập test, người xuất hiện ở cả train và test, cùng các ô thiếu clip thật trong ma trận phủ.</li>
+            <li>Chạy thử hai TODO trên CAB-L01 và bàn giao mã quy tắc cùng danh sách cờ hồ sơ để Nam kiểm tay.</li>
+          </ul>
+          <p class="handoff"><strong>Bàn giao</strong> PR hồ sơ, kết quả grader và các cờ hồ sơ để Nam kiểm tay.</p>
+          <p class="review"><strong>Người kiểm chéo</strong> Nam.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="quy-trinh" aria-labelledby="quy-trinh-title">
+      <h2 id="quy-trinh-title">Trình tự phối hợp</h2>
+      <p class="section-lead">Dùng CAB-L01 để thử và đo. Dùng CAB-B01 để lập báo cáo nộp và xác nhận bằng ảnh, video hoặc bảng hồ sơ.</p>
+      <ol class="steps">
+        <li class="step">
+          <div>
+            <h3>Chạy bản gốc và mở nhánh riêng</h3>
+            <p>Nam xác nhận fork và điền phân công vào <code>TEAM.md</code>. Cả nhóm chạy lô luyện để lấy mốc. Bản khởi đầu trong repo cho 30 cờ, precision 26,7% và recall 30,8% ở phần bắt buộc.</p>
+            <p>Mỗi người làm trên nhánh riêng và sửa các hàm mình phụ trách trong <code>src/kiem_cabin.py</code>. Nam tổng hợp các thay đổi chung trong <code>main()</code>. Giữ nguyên hai lô dữ liệu gốc.</p>
+          </div>
+        </li>
+        <li class="step">
+          <div>
+            <h3>Chốt DMS cho checkpoint, sau đó tích hợp đủ 7 TODO</h3>
+            <p>Theo nhịp trên lớp, phút 10–40 làm TODO-3/4 và chạy lại grader. Phút 40–55 mở 5 cờ DMS trên CAB-B01 và ghi 5 issue. Phút 55–60 giải thích một ca cần sửa đúng chỗ.</p>
+            <p>Khi bàn giao, gửi commit hoặc PR kèm lệnh chạy, kết quả CAB-L01 và ít nhất một ca dễ cờ nhầm. Quang ghi prompt cho một quy tắc theo mẫu, gồm dữ liệu vào, điều kiện kiểm, định dạng đầu ra và ràng buộc. Lưu kết quả 5 ca sai ra đủ 5 cờ và 5 ca hợp lệ ra 0 cờ. Khi dùng AI, chỉ gửi schema, code và dữ liệu đã giả danh hóa theo quy định của lab.</p>
+          </div>
+        </li>
+        <li class="step">
+          <div>
+            <h3>Chia danh sách kiểm tay từ report cuối</h3>
+            <p>Nam chạy lại <code>report_CAB-B01.csv</code> sau khi tích hợp. Nam và Đức chia nhau kiểm toàn bộ cờ OMS mức cao. Quang lấy mẫu DMS. Nam kiểm tay phần hồ sơ dựa trên danh sách cờ do Thủy bàn giao. Nam gom tối thiểu 20 cờ khác nhau và đối chiếu với report cuối.</p>
+            <p>Mỗi dòng issue ghi mã cờ, vị trí, bằng chứng, điều khoản guideline, <code>loi_that</code> hoặc <code>hop_le</code>, người xử lý và việc cần làm. Soát lại 5 issue checkpoint nếu chúng còn khớp report cuối.</p>
+          </div>
+        </li>
+        <li class="step">
+          <div>
+            <h3>Chốt quyết định lô và soát trước khi nộp</h3>
+            <p>Lấy thêm mẫu ngoài cờ để ước lượng lỗi lọt và ghi cách lấy mẫu trong Ô 4. Nam tổng hợp số liệu và dẫn mã issue cho quyết định <strong>Release</strong>, <strong>Hold</strong> hoặc <strong>Rework</strong>. Cả nhóm đối chiếu report với commit sẽ nộp.</p>
+            <p><strong>Release</strong> khi đã xử lý lỗi chặn và ghi rủi ro còn lại được chấp nhận. <strong>Hold</strong> khi còn hồ sơ cần xác minh. <strong>Rework</strong> khi nhãn cần trả về sửa và chạy QC lại.</p>
+          </div>
+        </li>
+      </ol>
+      <p class="note"><strong>Khi kiểm OMS</strong> đọc <code>so_do_ghe.json</code> của lô. Cabin Day 23 dùng camera trần, nên S1 và S3 nằm bên phải ảnh. Ghế trẻ em và trẻ ngồi trong ghế có thể có hai box cùng <code>seat</code>.</p>
+    </section>
+
+    <section id="ho-so" aria-labelledby="ho-so-title">
+      <h2 id="ho-so-title">Hồ sơ nộp</h2>
+      <p class="section-lead">Hoàn tất trước Day 24 và trước hạn LMS do Coach công bố. Dùng mốc đến trước nếu hai mốc khác nhau. Nếu Coach chưa công bố mốc riêng, xem hạn theo ca học trong hướng dẫn nộp.</p>
+      <div class="columns">
+        <article class="panel">
+          <h3>Trên fork public của nhóm</h3>
+          <ul>
+            <li><code>TEAM.md</code> có tên nhóm, lớp, MSSV, người phụ trách và người kiểm chéo.</li>
+            <li><code>src/kiem_cabin.py</code>, <code>src/cabin_chuan.py</code> và mô-đun bổ sung trong <code>src/</code> nếu có.</li>
+            <li><code>ket-qua/report_CAB-B01.csv</code>, <code>ket-qua/issue_list.csv</code> và <code>ket-qua/issue/</code> nếu đính kèm ảnh cắt.</li>
+            <li><code>ket-qua/prompt_ai.md</code> có prompt 4 phần, 5 ca sai, 5 ca đúng và kết quả thử.</li>
+            <li><code>report/team/group_report.md</code> (Ô 4) và <code>report/team/&lt;MSSV&gt;_&lt;HoTen&gt;.md</code> của mỗi thành viên.</li>
+          </ul>
+        </article>
+        <article class="panel">
+          <h3>Mỗi thành viên tự nộp trên LMS</h3>
+          <ol>
+            <li>Nộp cùng URL fork public mà nhóm đã chốt, theo mẫu tên <code>K5-&lt;Level&gt;-DAY23-&lt;TenNhom&gt;-CabinDataQC</code>.</li>
+            <li>Sao chép <code>mau/tu_cham.csv</code> thành <code>local/tu_cham_&lt;MSSV&gt;.csv</code>. Điền bằng chứng và một việc cụ thể trước Day 24.</li>
+            <li>Nộp riêng tệp Ô 5 ở mục Coach công bố. Giữ tệp này trong <code>local/</code> ở máy.</li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
+    <section id="lenh" aria-labelledby="lenh-title">
+      <h2 id="lenh-title">Lệnh dùng trong repo</h2>
+      <p class="section-lead">Chạy từ thư mục gốc. Dùng Python 3.10+ và FFmpeg hoặc OpenCV khi mở video.</p>
+      <div class="columns">
+        <div class="panel">
+          <h3>Cài và đo trên lô luyện</h3>
+          <pre><code>python -m pip install -r requirements.txt
+python src/kiem_cabin.py luyen/CAB-L01 --out r_luyen.csv
+python src/cham_report.py r_luyen.csv luyen/dap_an_CAB-L01.csv</code></pre>
+        </div>
+        <div class="panel">
+          <h3>Sinh report và mở mẫu kiểm tay</h3>
+          <pre><code>python src/kiem_cabin.py lo/CAB-B01 --out ket-qua/report_CAB-B01.csv
+python src/xem.py dms lo/CAB-B01 cab_1003 160
+python src/xem.py oms lo/CAB-B01 21</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <nav class="references" aria-label="Tài liệu trong repo">
+      <a href="../README.md">README</a>
+      <a href="../CHECKPOINTS.md">Checkpoint</a>
+      <a href="ma-quy-tac.md">Mã quy tắc</a>
+      <a href="../SUBMISSION.md">Hướng dẫn nộp</a>
+      <a href="../RUBRIC.md">Rubric</a>
+      <a href="../RULES.md">Quy định</a>
+      <a href="../mau/issue_list.csv">Mẫu issue</a>
+      <a href="../mau/prompt_ai.md">Mẫu prompt</a>
+    </nav>
+  </footer>
+</body>
+</html>
